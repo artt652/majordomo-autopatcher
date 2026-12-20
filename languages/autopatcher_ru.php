@@ -173,6 +173,7 @@ $dictionary = array(
     'AUTOPATCHER_DRY_NOTHING' => 'Нет изменённых файлов',
     'AUTOPATCHER_DRY_NO_ARCHIVE' => 'Нет ZipArchive и PharData: архив собрать нельзя, скачайте файлы по одному',
     'AUTOPATCHER_DELETE_KEEP_HELP' => 'Файлы останутся как есть, патч не откатывается. Используйте, если исправление уже вошло в upstream. Файл патча будет перенесён в cms/autopatcher/deleted/.',
+    'AUTOPATCHER_DELETE_PACKAGE_HELP' => 'Модуль останется установленным: удаляются только правило автоустановки, кэш архива и журнал.',
 );
 
 foreach ($dictionary as $k => $v) {

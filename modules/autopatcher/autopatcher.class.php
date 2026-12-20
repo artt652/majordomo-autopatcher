@@ -1769,7 +1769,11 @@ class autopatcher extends module
                 $out['STATUS_TITLE'] = $this->statusTitle($rec['STATUS']);
                 $out['STATUS_CLASS'] = $this->statusClass($rec['STATUS']);
                 $out['CACHE_EXISTS'] = is_file($this->packageArchive($rec['NAME'])) ? 1 : 0;
-                $out['CAN_INSTALL'] = ($out['CACHE_EXISTS'] || $this->packageUrl($rec) != '') ? 1 : 0;
+                $pkg_url = $this->packageUrl($rec);
+                $out['CAN_INSTALL'] = ($out['CACHE_EXISTS'] || $pkg_url != '') ? 1 : 0;
+                $out['CAN_DOWNLOAD'] = ($pkg_url != '') ? 1 : 0;
+                $out['ENABLED'] = (int)$rec['ENABLED'];
+                $out['UPDATE_AVAILABLE'] = (!empty($rec['LATEST_SHA']) && is_file(ROOT . $this->packageCheckPath($rec)) && $rec['LATEST_SHA'] != $rec['INSTALLED_SHA']) ? 1 : 0;
                 $log = $this->packageLogFile($rec['NAME']);
                 $out['INSTALL_LOG'] = is_file($log) ? $this->esc(LoadFile($log)) : '';
             }
@@ -1898,7 +1902,9 @@ class autopatcher extends module
             $p['STATUS_TITLE'] = $this->statusTitle($p['STATUS']);
             $p['STATUS_CLASS'] = $this->statusClass($p['STATUS']);
             $p['CACHE_EXISTS'] = is_file($this->packageArchive($p['NAME'])) ? 1 : 0;
-            $p['CAN_INSTALL'] = ($p['CACHE_EXISTS'] || $this->packageUrl($p) != '') ? 1 : 0;
+            $pkg_url = $this->packageUrl($p);
+            $p['CAN_INSTALL'] = ($p['CACHE_EXISTS'] || $pkg_url != '') ? 1 : 0;
+            $p['CAN_DOWNLOAD'] = ($pkg_url != '') ? 1 : 0;
             if ($p['STATUS'] == 'downloading') {
                 if (!empty($p['DL_STARTED']) && time() - strtotime($p['DL_STARTED']) > 600) {
                     // background request never finished (server restart, BASE_URL unreachable)

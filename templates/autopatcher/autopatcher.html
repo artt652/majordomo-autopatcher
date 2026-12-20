@@ -265,7 +265,7 @@
 [#if VIEW_MODE="view_package"#]
 <!-- ============ package install log ============ -->
 <p><a href="?" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-chevron-left"></i> <#LANG_BACK#></a></p>
-<h4>[#NAME#] <span class="label label-[#STATUS_CLASS#]">[#STATUS_TITLE#]</span></h4>
+<h4>[#NAME#] <span class="label label-[#STATUS_CLASS#]">[#STATUS_TITLE#]</span>[#if ENABLED="0"#] <span class="label label-default"><#LANG_AUTOPATCHER_DISABLED#></span>[#endif ENABLED#][#if UPDATE_AVAILABLE="1"#] <span class="label label-info"><#LANG_AUTOPATCHER_UPDATE_AVAILABLE#></span>[#endif UPDATE_AVAILABLE#]</h4>
 <h5><#LANG_AUTOPATCHER_INSTALL_LOG#></h5>
 [#if INSTALL_LOG!=""#]
 <pre id="ap_log" class="ap-editor" style="height: 220px; background: #000080; color: #c0c0c0;">[#INSTALL_LOG#]</pre>
@@ -274,8 +274,14 @@
 <p class="text-muted"><#LANG_AUTOPATCHER_NO_INSTALL_LOG#></p>
 [#endif INSTALL_LOG#]
 <p>
-    [#if CAN_INSTALL="1"#]<a href="?view_mode=install_package&id=[#ID#]" class="btn btn-success btn-sm" onclick="return confirm('<#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-save"></i> <#LANG_AUTOPATCHER_INSTALL#></a>[#endif CAN_INSTALL#]
+    [#if UPDATE_AVAILABLE="1"#]<a href="?view_mode=update_package&id=[#ID#]" class="btn btn-info btn-sm" onclick="return confirm('<#LANG_AUTOPATCHER_UPDATE#>? <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-arrow-up"></i> <#LANG_AUTOPATCHER_UPDATE#></a>[#endif UPDATE_AVAILABLE#]
+    [#if CAN_DOWNLOAD="1"#]<a href="?view_mode=download_package&id=[#ID#]" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-cloud-download"></i> <#LANG_AUTOPATCHER_DOWNLOAD#></a>[#endif CAN_DOWNLOAD#]
+    [#if CAN_INSTALL="1"#]<a href="?view_mode=install_package&id=[#ID#]" class="btn btn-success btn-sm" onclick="return confirm('<#LANG_AUTOPATCHER_INSTALL#>? <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-import"></i> <#LANG_AUTOPATCHER_INSTALL#></a>[#endif CAN_INSTALL#]
     <a href="?view_mode=edit_package&id=[#ID#]" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-pencil"></i> <#LANG_EDIT#></a>
+</p>
+<p>
+    [#if ENABLED="1"#]<a href="?view_mode=toggle_package&id=[#ID#]" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-pause"></i> <#LANG_AUTOPATCHER_DISABLE#></a>[#else#]<a href="?view_mode=toggle_package&id=[#ID#]" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-play"></i> <#LANG_AUTOPATCHER_ENABLE#></a>[#endif ENABLED#]
+    <a href="?view_mode=delete_package&id=[#ID#]" class="btn btn-danger btn-sm" title="<#LANG_AUTOPATCHER_DELETE_PACKAGE_HELP#>" onclick="return confirm('<#LANG_AUTOPATCHER_DELETE_PACKAGE_HELP#> <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-trash"></i> <#LANG_DELETE#></a>
 </p>
 [#endif VIEW_MODE#]
 
@@ -454,12 +460,12 @@
 [#else#]
 <div class="table-responsive" id="ap_packages">
 <table class="table table-condensed table-hover">
-    <thead><tr><th><#LANG_NAME#></th><th><#LANG_AUTOPATCHER_STATUS#></th><th><#LANG_AUTOPATCHER_INSTALLED_AT#></th><th><#LANG_AUTOPATCHER_CACHE#></th><th></th></tr></thead>
+    <thead><tr><th><#LANG_NAME#></th><th class="hidden-xs"><#LANG_AUTOPATCHER_STATUS#></th><th class="hidden-xs"><#LANG_AUTOPATCHER_INSTALLED_AT#></th><th class="hidden-xs"><#LANG_AUTOPATCHER_CACHE#></th><th class="hidden-xs"></th></tr></thead>
     <tbody>
     [#begin PACKAGES#]
-    <tr[#if ENABLED="0"#] style="opacity: .5;"[#endif ENABLED#]>
-        <td>
-            <b>[#NAME#]</b>[#if TITLE!=""#] — [#TITLE#][#endif TITLE#]
+    <tr[#if ENABLED="0"#] class="ap-disabled"[#endif ENABLED#]>
+        <td class="ap-title">
+            <a href="?view_mode=view_package&id=[#ID#]"><b>[#NAME#]</b></a>[#if TITLE!=""#] — [#TITLE#][#endif TITLE#]
             [#if NAME_PENDING="1"#]<small class="text-muted">(<#LANG_AUTOPATCHER_NAME_PENDING#>)</small>[#endif NAME_PENDING#]<br>
             <small class="text-muted"><code>[#CHECK_PATH#]</code>
             [#if IS_PRESENT="1"#]<span class="text-success"><#LANG_AUTOPATCHER_PRESENT#></span>[#else#]<span class="text-danger"><#LANG_AUTOPATCHER_MISSING#></span>[#endif IS_PRESENT#]
@@ -469,20 +475,33 @@
             [#if UPDATE_CHECKED!=""#] · <#LANG_AUTOPATCHER_LAST_UPDATE_CHECK#> [#UPDATE_CHECKED#][#endif UPDATE_CHECKED#]
             [#if UPDATE_MESSAGE!=""#] · <span class="text-danger">[#UPDATE_MESSAGE#]</span>[#endif UPDATE_MESSAGE#]</small>
             [#if MESSAGE!=""#]<br><small class="text-muted">[#MESSAGE#]</small>[#endif MESSAGE#]
+            <div class="visible-xs-block ap-xs">
+                <span class="label label-[#STATUS_CLASS#]">[#if STATUS="downloading"#]<i class="glyphicon glyphicon-refresh ap-spin"></i> [#endif STATUS#][#STATUS_TITLE#]</span>
+            [#if ENABLED="0"#]<span class="label label-default"><#LANG_AUTOPATCHER_DISABLED#></span>[#endif ENABLED#]
+                [#if INSTALLED!=""#]<br><small class="text-muted">[#INSTALLED#], [#REASON_TITLE#]</small>[#endif INSTALLED#]
+                <span class="ap-xs-actions">
+            [#if UPDATE_AVAILABLE="1"#]<a href="?view_mode=update_package&id=[#ID#]" class="btn btn-info btn-xs" title="<#LANG_AUTOPATCHER_UPDATE#>" onclick="return confirm('<#LANG_AUTOPATCHER_UPDATE#>? <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-arrow-up"></i></a>[#endif UPDATE_AVAILABLE#]
+            [#if CAN_DOWNLOAD="1"#]<a href="?view_mode=download_package&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_AUTOPATCHER_DOWNLOAD#>"><i class="glyphicon glyphicon-cloud-download"></i></a>[#endif CAN_DOWNLOAD#]
+            [#if CAN_INSTALL="1"#]<a href="?view_mode=install_package&id=[#ID#]" class="btn btn-success btn-xs" title="<#LANG_AUTOPATCHER_INSTALL#>" onclick="return confirm('<#LANG_AUTOPATCHER_INSTALL#>? <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-import"></i></a>[#endif CAN_INSTALL#]
+            <a href="?view_mode=edit_package&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_EDIT#>"><i class="glyphicon glyphicon-pencil"></i></a>
+            [#if ENABLED="1"#]<a href="?view_mode=toggle_package&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_AUTOPATCHER_DISABLE#>"><i class="glyphicon glyphicon-pause"></i></a>[#else#]<a href="?view_mode=toggle_package&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_AUTOPATCHER_ENABLE#>"><i class="glyphicon glyphicon-play"></i></a>[#endif ENABLED#]
+            <a href="?view_mode=delete_package&id=[#ID#]" class="btn btn-danger btn-xs" title="<#LANG_DELETE#>" onclick="return confirm('<#LANG_AUTOPATCHER_DELETE_PACKAGE_HELP#> <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-trash"></i></a>
+                </span>
+            </div>
         </td>
-        <td><span class="label label-[#STATUS_CLASS#]">[#if STATUS="downloading"#]<i class="glyphicon glyphicon-refresh ap-spin"></i> [#endif STATUS#][#STATUS_TITLE#]</span>
+        <td class="hidden-xs"><span class="label label-[#STATUS_CLASS#]">[#if STATUS="downloading"#]<i class="glyphicon glyphicon-refresh ap-spin"></i> [#endif STATUS#][#STATUS_TITLE#]</span>
             [#if ENABLED="0"#]<span class="label label-default"><#LANG_AUTOPATCHER_DISABLED#></span>[#endif ENABLED#]</td>
-        <td>[#if INSTALLED!=""#]<small>[#INSTALLED#]<br>[#REASON_TITLE#], <#LANG_AUTOPATCHER_FILES#>: [#FILES#]</small>[#else#]<i class="glyphicon glyphicon-minus text-muted"></i>[#endif INSTALLED#]
+        <td class="hidden-xs">[#if INSTALLED!=""#]<small>[#INSTALLED#]<br>[#REASON_TITLE#], <#LANG_AUTOPATCHER_FILES#>: [#FILES#]</small>[#else#]<i class="glyphicon glyphicon-minus text-muted"></i>[#endif INSTALLED#]
             [#if CHECKED!=""#]<br><small class="text-muted"><#LANG_AUTOPATCHER_LAST_CHECK#> [#CHECKED#]: [#CHECK_TITLE#]</small>[#endif CHECKED#]
             [#if HAS_LOG="1"#]<br><a href="?view_mode=view_package&id=[#ID#]"><small><#LANG_AUTOPATCHER_INSTALL_LOG#></small></a>[#endif HAS_LOG#]</td>
-        <td>[#if CACHE_EXISTS="1"#]<i class="glyphicon glyphicon-ok text-success"></i> <small>[#CACHED#]</small>[#else#]<i class="glyphicon glyphicon-minus text-muted"></i>[#endif CACHE_EXISTS#]</td>
-        <td class="text-right" style="white-space: nowrap;">
-            [#if UPDATE_AVAILABLE="1"#]<a href="?view_mode=update_package&id=[#ID#]" class="btn btn-info btn-xs" title="<#LANG_AUTOPATCHER_UPDATE#>" onclick="return confirm('<#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-arrow-up"></i></a>[#endif UPDATE_AVAILABLE#]
-            <a href="?view_mode=download_package&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_AUTOPATCHER_DOWNLOAD#>"><i class="glyphicon glyphicon-download-alt"></i></a>
-            [#if CAN_INSTALL="1"#]<a href="?view_mode=install_package&id=[#ID#]" class="btn btn-success btn-xs" title="<#LANG_AUTOPATCHER_INSTALL#>" onclick="return confirm('<#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-save"></i></a>[#endif CAN_INSTALL#]
+        <td class="hidden-xs">[#if CACHE_EXISTS="1"#]<i class="glyphicon glyphicon-ok text-success"></i> <small>[#CACHED#]</small>[#else#]<i class="glyphicon glyphicon-minus text-muted"></i>[#endif CACHE_EXISTS#]</td>
+        <td class="text-right hidden-xs" style="white-space: nowrap;">
+            [#if UPDATE_AVAILABLE="1"#]<a href="?view_mode=update_package&id=[#ID#]" class="btn btn-info btn-xs" title="<#LANG_AUTOPATCHER_UPDATE#>" onclick="return confirm('<#LANG_AUTOPATCHER_UPDATE#>? <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-arrow-up"></i></a>[#endif UPDATE_AVAILABLE#]
+            [#if CAN_DOWNLOAD="1"#]<a href="?view_mode=download_package&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_AUTOPATCHER_DOWNLOAD#>"><i class="glyphicon glyphicon-cloud-download"></i></a>[#endif CAN_DOWNLOAD#]
+            [#if CAN_INSTALL="1"#]<a href="?view_mode=install_package&id=[#ID#]" class="btn btn-success btn-xs" title="<#LANG_AUTOPATCHER_INSTALL#>" onclick="return confirm('<#LANG_AUTOPATCHER_INSTALL#>? <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-import"></i></a>[#endif CAN_INSTALL#]
             <a href="?view_mode=edit_package&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_EDIT#>"><i class="glyphicon glyphicon-pencil"></i></a>
-            <a href="?view_mode=toggle_package&id=[#ID#]" class="btn btn-default btn-xs" title="[#if ENABLED="1"#]<#LANG_AUTOPATCHER_DISABLE#>[#else#]<#LANG_AUTOPATCHER_ENABLE#>[#endif ENABLED#]"><i class="glyphicon glyphicon-off"></i></a>
-            <a href="?view_mode=delete_package&id=[#ID#]" class="btn btn-danger btn-xs" title="<#LANG_DELETE#>" onclick="return confirm('<#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-remove"></i></a>
+            [#if ENABLED="1"#]<a href="?view_mode=toggle_package&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_AUTOPATCHER_DISABLE#>"><i class="glyphicon glyphicon-pause"></i></a>[#else#]<a href="?view_mode=toggle_package&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_AUTOPATCHER_ENABLE#>"><i class="glyphicon glyphicon-play"></i></a>[#endif ENABLED#]
+            <a href="?view_mode=delete_package&id=[#ID#]" class="btn btn-danger btn-xs" title="<#LANG_DELETE#>" onclick="return confirm('<#LANG_AUTOPATCHER_DELETE_PACKAGE_HELP#> <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-trash"></i></a>
         </td>
     </tr>
     [#end PACKAGES#]
