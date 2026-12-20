@@ -172,6 +172,7 @@ $dictionary = array(
     'AUTOPATCHER_DRY_REMOVED_FILE' => 'the file created by the patch will be removed (kept in backup)',
     'AUTOPATCHER_DRY_NOTHING' => 'No files to change',
     'AUTOPATCHER_DRY_NO_ARCHIVE' => 'Neither ZipArchive nor PharData: cannot build an archive, download files one by one',
+    'AUTOPATCHER_DELETE_KEEP_HELP' => 'Files stay as they are, the patch is not reverted. Use it when the fix is already upstream. The patch file is moved to cms/autopatcher/deleted/.',
 );
 
 foreach ($dictionary as $k => $v) {

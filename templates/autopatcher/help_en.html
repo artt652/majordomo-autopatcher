@@ -116,6 +116,7 @@ lines after the fix
 <p>«Revert» applies the patch backwards and <b>disables</b> it, otherwise automatic mode would apply it again on the next start. To bring it back, enable it and press Apply.</p>
 <p>Before reverting, the patcher checks whether other applied patches change the same lines (one patch is built on top of another, or a patch is a cumulative <code>git diff</code> of a whole file). Then the revert stops and lists those patches. After confirmation they are all reverted together: the patcher picks an order that leaves no fragments behind, and disables them. If no such order exists, files are not changed.</p>
 <p><b>«Delete»</b> first reverts an applied patch, then moves the patch file to <code>cms/autopatcher/deleted/</code>. To avoid cutting native code, the patcher reverts without asking only when the files are exactly as it left them after applying: it remembers their checksums after every apply. If the files changed since (a system update, a module installation, or the patch was applied before version 1.2.2), e.g. the fix is already upstream, it asks: «Revert and delete» or «Delete without reverting». If reverting fails (conflict), the patch is not deleted.</p>
+<p>An applied patch has two delete buttons on its card: <b>«Revert and delete»</b> (described above) and <b>«Delete without reverting»</b> for fixes that are already upstream: the files stay as they are, only the patch file is moved.</p>
 
 <h3 id="ap-modules">7. Modules: automatic installation and updates</h3>
 <h4>Adding</h4>

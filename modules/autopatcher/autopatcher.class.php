@@ -2557,6 +2557,11 @@ class autopatcher extends module
                 );
             }
             $out['FILES'] = $files;
+            // buttons and the header label follow the real state of the files, not the stored one
+            $out['STATUS_TITLE'] = $this->statusTitle($eval['status']);
+            $out['STATUS_CLASS'] = $this->statusClass($eval['status']);
+            $out['IS_APPLIED'] = ($eval['status'] == AutopatcherEngine::ST_APPLIED) ? 1 : 0;
+            $out['IS_PENDING'] = ($eval['status'] == AutopatcherEngine::ST_PENDING) ? 1 : 0;
             $out['EVAL_MESSAGE'] = nl2br($this->esc($eval['status'] == AutopatcherEngine::ST_ERROR ? $eval['message'] : ''));
             $out['SOURCE'] = $this->esc($patch['source']);
             $skip = array();

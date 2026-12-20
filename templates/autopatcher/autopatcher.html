@@ -8,6 +8,12 @@
     textarea.ap-editor { height: 160px; }
     .ap-editor.ap-expanded { height: 70vh !important; }
     .ap-spin { animation: ap-spin 1s linear infinite; }
+    tr.ap-disabled > td > *:not(.ap-xs), tr.ap-disabled .ap-xs .label { opacity: .5; }
+    /* Bootstrap 3 .table-responsive forbids wrapping on phones: let the title cell wrap */
+    .table-responsive > .table > tbody > tr > td.ap-title { white-space: normal; word-break: break-word; }
+    .ap-xs { margin-top: 6px; }
+    .ap-xs-actions { display: block; margin-top: 6px; white-space: nowrap; }
+    .ap-xs-actions .btn-xs { padding: 4px 10px; margin-right: 4px; }
     .ap-hunks { font-family: Consolas, Menlo, monospace; font-size: 12px; overflow: auto; max-height: 420px; border: 1px solid #ddd; border-radius: 4px; resize: vertical; }
     .ap-hunks.ap-expanded { max-height: none; }
     .ap-hunk { border-bottom: 1px solid #ddd; }
@@ -172,11 +178,18 @@
 <p>
     <a href="?view_mode=check_patch&id=[#ID#]" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-refresh"></i> <#LANG_AUTOPATCHER_CHECK#></a>
     <a href="?view_mode=dryrun_patch&id=[#ID#]" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-eye-open"></i> <#LANG_AUTOPATCHER_DRY_RUN#></a>
-    [#if STATUS_CLASS="success"#]<a href="?view_mode=dryrun_patch&id=[#ID#]&reverse=1" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-eye-open"></i> <#LANG_AUTOPATCHER_DRY_RUN_REVERT#></a>[#endif STATUS_CLASS#]
-    <a href="?view_mode=apply_patch&id=[#ID#]" class="btn btn-success btn-sm"><i class="glyphicon glyphicon-ok"></i> <#LANG_AUTOPATCHER_APPLY#></a>
-    <a href="?view_mode=revert_patch&id=[#ID#]" class="btn btn-warning btn-sm" onclick="return confirm('<#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-repeat"></i> <#LANG_AUTOPATCHER_REVERT#></a>
+    [#if IS_APPLIED="1"#]<a href="?view_mode=dryrun_patch&id=[#ID#]&reverse=1" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-eye-open"></i> <#LANG_AUTOPATCHER_DRY_RUN_REVERT#></a>[#endif IS_APPLIED#]
+    [#if IS_PENDING="1"#]<a href="?view_mode=apply_patch&id=[#ID#]" class="btn btn-success btn-sm"><i class="glyphicon glyphicon-ok"></i> <#LANG_AUTOPATCHER_APPLY#></a>[#endif IS_PENDING#]
+    [#if IS_APPLIED="1"#]<a href="?view_mode=revert_patch&id=[#ID#]" class="btn btn-warning btn-sm" onclick="return confirm('<#LANG_AUTOPATCHER_REVERT#>? <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-step-backward"></i> <#LANG_AUTOPATCHER_REVERT#></a>[#endif IS_APPLIED#]
     <a href="?view_mode=edit_patch&id=[#ID#]" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-pencil"></i> <#LANG_EDIT#></a>
-    <a href="?view_mode=delete_patch&id=[#ID#]" class="btn btn-danger btn-sm" onclick="return confirm('<#LANG_AUTOPATCHER_DELETE_HELP#> <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-remove"></i> <#LANG_DELETE#></a>
+</p>
+<p>
+    [#if IS_APPLIED="1"#]
+    <a href="?view_mode=delete_patch&id=[#ID#]" class="btn btn-danger btn-sm" onclick="return confirm('<#LANG_AUTOPATCHER_DELETE_HELP#> <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-trash"></i> <#LANG_AUTOPATCHER_DELETE_REVERT#></a>
+    <a href="?view_mode=delete_patch&id=[#ID#]&how=keep" class="btn btn-default btn-sm" title="<#LANG_AUTOPATCHER_DELETE_KEEP_HELP#>" onclick="return confirm('<#LANG_AUTOPATCHER_DELETE_KEEP_HELP#> <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-trash"></i> <#LANG_AUTOPATCHER_DELETE_KEEP#></a>
+    [#else#]
+    <a href="?view_mode=delete_patch&id=[#ID#]" class="btn btn-danger btn-sm" onclick="return confirm('<#LANG_AUTOPATCHER_DELETE_HELP#> <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-trash"></i> <#LANG_DELETE#></a>
+    [#endif IS_APPLIED#]
 </p>
 <pre id="ap_view" class="ap-editor" style="height: 180px;">[#CONTENT#]</pre>
 <a href="#" class="btn btn-default btn-xs ap-size" data-target="ap_view"><i class="glyphicon glyphicon-resize-vertical"></i> <#LANG_AUTOPATCHER_EXPAND#></a>
@@ -376,10 +389,10 @@
 [#else#]
 <div class="table-responsive">
 <table class="table table-condensed table-hover">
-    <thead><tr><th title="<#LANG_AUTOPATCHER_ORDER_HELP#>" style="width: 1%; white-space: nowrap;"><#LANG_AUTOPATCHER_ORDER#></th><th><#LANG_AUTOPATCHER_FILE#></th><th><#LANG_AUTOPATCHER_STATUS#></th><th><#LANG_AUTOPATCHER_APPLIED#></th><th></th></tr></thead>
+    <thead><tr><th title="<#LANG_AUTOPATCHER_ORDER_HELP#>" style="width: 1%; white-space: nowrap;"><#LANG_AUTOPATCHER_ORDER#></th><th><#LANG_AUTOPATCHER_FILE#></th><th class="hidden-xs"><#LANG_AUTOPATCHER_STATUS#></th><th class="hidden-xs"><#LANG_AUTOPATCHER_APPLIED#></th><th class="hidden-xs"></th></tr></thead>
     <tbody>
     [#begin PATCHES#]
-    <tr[#if ENABLED="0"#] style="opacity: .5;"[#endif ENABLED#]>
+    <tr[#if ENABLED="0"#] class="ap-disabled"[#endif ENABLED#]>
         <td style="white-space: nowrap;">
             <span class="text-muted">[#POSITION#].</span>
             <div class="btn-group-vertical btn-group-xs" style="vertical-align: middle;">
@@ -387,22 +400,34 @@
                 [#if IS_LAST="1"#]<span class="btn btn-default disabled"><i class="glyphicon glyphicon-chevron-down"></i></span>[#else#]<a href="?view_mode=patch_down&id=[#ID#]" class="btn btn-default" title="<#LANG_AUTOPATCHER_DOWN#>"><i class="glyphicon glyphicon-chevron-down"></i></a>[#endif IS_LAST#]
             </div>
         </td>
-        <td>
+        <td class="ap-title">
             <a href="?view_mode=view_patch&id=[#ID#]"><b>[#TITLE#]</b></a><br>
             <small class="text-muted">[#FILENAME#]</small>
             [#if MESSAGE!=""#]<br><small class="text-danger">[#MESSAGE#]</small>[#endif MESSAGE#]
+            <!-- phones: state and actions under the title instead of separate columns -->
+            <div class="visible-xs-block ap-xs">
+                <span class="label label-[#STATUS_CLASS#]">[#STATUS_TITLE#]</span>
+                [#if ENABLED="0"#]<span class="label label-default"><#LANG_AUTOPATCHER_DISABLED#></span>[#endif ENABLED#]
+                <span class="ap-xs-actions">
+            <a href="?view_mode=check_patch&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_AUTOPATCHER_CHECK#>"><i class="glyphicon glyphicon-refresh"></i></a>
+            [#if CAN_APPLY="1"#]<a href="?view_mode=apply_patch&id=[#ID#]" class="btn btn-success btn-xs" title="<#LANG_AUTOPATCHER_APPLY#>"><i class="glyphicon glyphicon-ok"></i></a>[#endif CAN_APPLY#]
+            [#if CAN_REVERT="1"#]<a href="?view_mode=revert_patch&id=[#ID#]" class="btn btn-warning btn-xs" title="<#LANG_AUTOPATCHER_REVERT#>" onclick="return confirm('<#LANG_AUTOPATCHER_REVERT#>? <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-step-backward"></i></a>[#endif CAN_REVERT#]
+            [#if ENABLED="1"#]<a href="?view_mode=toggle_patch&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_AUTOPATCHER_DISABLE#>"><i class="glyphicon glyphicon-pause"></i></a>[#else#]<a href="?view_mode=toggle_patch&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_AUTOPATCHER_ENABLE#>"><i class="glyphicon glyphicon-play"></i></a>[#endif ENABLED#]
+            <a href="?view_mode=delete_patch&id=[#ID#]" class="btn btn-danger btn-xs" title="[#if CAN_REVERT="1"#]<#LANG_AUTOPATCHER_DELETE_REVERT#>[#else#]<#LANG_DELETE#>[#endif CAN_REVERT#]" onclick="return confirm('<#LANG_AUTOPATCHER_DELETE_HELP#> <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-trash"></i></a>
+                </span>
+            </div>
         </td>
-        <td>
+        <td class="hidden-xs">
             <span class="label label-[#STATUS_CLASS#]">[#STATUS_TITLE#]</span>
             [#if ENABLED="0"#]<span class="label label-default"><#LANG_AUTOPATCHER_DISABLED#></span>[#endif ENABLED#]
         </td>
-        <td><small>[#APPLIED#]</small></td>
-        <td class="text-right" style="white-space: nowrap;">
+        <td class="hidden-xs"><small>[#APPLIED#]</small></td>
+        <td class="text-right hidden-xs" style="white-space: nowrap;">
             <a href="?view_mode=check_patch&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_AUTOPATCHER_CHECK#>"><i class="glyphicon glyphicon-refresh"></i></a>
             [#if CAN_APPLY="1"#]<a href="?view_mode=apply_patch&id=[#ID#]" class="btn btn-success btn-xs" title="<#LANG_AUTOPATCHER_APPLY#>"><i class="glyphicon glyphicon-ok"></i></a>[#endif CAN_APPLY#]
-            [#if CAN_REVERT="1"#]<a href="?view_mode=revert_patch&id=[#ID#]" class="btn btn-warning btn-xs" title="<#LANG_AUTOPATCHER_REVERT#>" onclick="return confirm('<#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-repeat"></i></a>[#endif CAN_REVERT#]
-            <a href="?view_mode=toggle_patch&id=[#ID#]" class="btn btn-default btn-xs" title="[#if ENABLED="1"#]<#LANG_AUTOPATCHER_DISABLE#>[#else#]<#LANG_AUTOPATCHER_ENABLE#>[#endif ENABLED#]"><i class="glyphicon glyphicon-off"></i></a>
-            <a href="?view_mode=delete_patch&id=[#ID#]" class="btn btn-danger btn-xs" title="<#LANG_DELETE#>" onclick="return confirm('<#LANG_AUTOPATCHER_DELETE_HELP#> <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-remove"></i></a>
+            [#if CAN_REVERT="1"#]<a href="?view_mode=revert_patch&id=[#ID#]" class="btn btn-warning btn-xs" title="<#LANG_AUTOPATCHER_REVERT#>" onclick="return confirm('<#LANG_AUTOPATCHER_REVERT#>? <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-step-backward"></i></a>[#endif CAN_REVERT#]
+            [#if ENABLED="1"#]<a href="?view_mode=toggle_patch&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_AUTOPATCHER_DISABLE#>"><i class="glyphicon glyphicon-pause"></i></a>[#else#]<a href="?view_mode=toggle_patch&id=[#ID#]" class="btn btn-default btn-xs" title="<#LANG_AUTOPATCHER_ENABLE#>"><i class="glyphicon glyphicon-play"></i></a>[#endif ENABLED#]
+            <a href="?view_mode=delete_patch&id=[#ID#]" class="btn btn-danger btn-xs" title="[#if CAN_REVERT="1"#]<#LANG_AUTOPATCHER_DELETE_REVERT#>[#else#]<#LANG_DELETE#>[#endif CAN_REVERT#]" onclick="return confirm('<#LANG_AUTOPATCHER_DELETE_HELP#> <#LANG_ARE_YOU_SURE#>')"><i class="glyphicon glyphicon-trash"></i></a>
         </td>
     </tr>
     [#end PATCHES#]

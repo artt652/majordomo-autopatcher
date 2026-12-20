@@ -172,6 +172,7 @@ $dictionary = array(
     'AUTOPATCHER_DRY_REMOVED_FILE' => 'файл, созданный патчем, будет удалён (сохранится в бэкапе)',
     'AUTOPATCHER_DRY_NOTHING' => 'Нет изменённых файлов',
     'AUTOPATCHER_DRY_NO_ARCHIVE' => 'Нет ZipArchive и PharData: архив собрать нельзя, скачайте файлы по одному',
+    'AUTOPATCHER_DELETE_KEEP_HELP' => 'Файлы останутся как есть, патч не откатывается. Используйте, если исправление уже вошло в upstream. Файл патча будет перенесён в cms/autopatcher/deleted/.',
 );
 
 foreach ($dictionary as $k => $v) {
