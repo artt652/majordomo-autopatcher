@@ -2833,8 +2833,17 @@ class autopatcher extends module
         }
         $catalog = array();
         foreach ($this->catalog() as $item) {
-            $catalog[] = array('NAME' => $this->esc($item['name']), 'TITLE' => $this->esc($item['title']));
+            $catalog[] = array(
+                'C_NAME' => $this->esc($item['name']),
+                'C_TITLE' => $this->esc($item['title']),
+                'C_DESC' => $this->esc($item['desc']),
+                'C_ICON' => preg_match('~^https?://~', $item['icon']) ? $this->esc($item['icon']) : '',
+                'C_PUBLISHED' => (int)$item['published'],
+            );
         }
+        usort($catalog, function ($a, $b) {
+            return strnatcasecmp($a['C_NAME'], $b['C_NAME']);
+        });
         $out['CATALOG'] = $catalog;
     }
 

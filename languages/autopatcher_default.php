@@ -174,6 +174,9 @@ $dictionary = array(
     'AUTOPATCHER_DRY_NO_ARCHIVE' => 'Neither ZipArchive nor PharData: cannot build an archive, download files one by one',
     'AUTOPATCHER_DELETE_KEEP_HELP' => 'Files stay as they are, the patch is not reverted. Use it when the fix is already upstream. The patch file is moved to cms/autopatcher/deleted/.',
     'AUTOPATCHER_DELETE_PACKAGE_HELP' => 'The module stays installed: only the auto-install rule, the cached archive and the log are removed.',
+    'AUTOPATCHER_CATALOG' => 'Catalog',
+    'AUTOPATCHER_CATALOG_PICK' => 'Pick a module from the catalog',
+    'AUTOPATCHER_UNPUBLISHED' => 'unpublished',
 );
 
 foreach ($dictionary as $k => $v) {
