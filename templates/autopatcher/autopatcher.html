@@ -12,6 +12,7 @@
     /* Bootstrap 3 .table-responsive forbids wrapping on phones: let the title cell wrap */
     .table-responsive > .table > tbody > tr > td.ap-title { white-space: normal; word-break: break-word; }
     .ap-xs { margin-top: 6px; }
+    .ap-icon { width: 24px; height: 24px; margin-right: 6px; vertical-align: middle; border-radius: 4px; }
     .ap-xs-actions { display: block; margin-top: 6px; white-space: nowrap; }
     .ap-xs-actions .btn-xs { padding: 4px 10px; margin-right: 4px; }
     .ap-hunks { font-family: Consolas, Menlo, monospace; font-size: 12px; overflow: auto; max-height: 420px; border: 1px solid #ddd; border-radius: 4px; resize: vertical; }
@@ -265,7 +266,8 @@
 [#if VIEW_MODE="view_package"#]
 <!-- ============ package install log ============ -->
 <p><a href="?" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-chevron-left"></i> <#LANG_BACK#></a></p>
-<h4>[#NAME#] <span class="label label-[#STATUS_CLASS#]">[#STATUS_TITLE#]</span>[#if ENABLED="0"#] <span class="label label-default"><#LANG_AUTOPATCHER_DISABLED#></span>[#endif ENABLED#][#if UPDATE_AVAILABLE="1"#] <span class="label label-info"><#LANG_AUTOPATCHER_UPDATE_AVAILABLE#></span>[#endif UPDATE_AVAILABLE#]</h4>
+<h4>[#if ICON!=""#]<img src="[#ICON#]" class="ap-icon" alt="" onerror="this.style.display='none'">[#endif ICON#][#NAME#] <span class="label label-[#STATUS_CLASS#]">[#STATUS_TITLE#]</span>[#if ENABLED="0"#] <span class="label label-default"><#LANG_AUTOPATCHER_DISABLED#></span>[#endif ENABLED#][#if UPDATE_AVAILABLE="1"#] <span class="label label-info"><#LANG_AUTOPATCHER_UPDATE_AVAILABLE#></span>[#endif UPDATE_AVAILABLE#]</h4>
+[#if CATALOG_DESC!=""#]<p>[#CATALOG_DESC#][#if CATALOG_PAGE!=""#] <a href="[#CATALOG_PAGE#]" target="_blank" rel="noopener"><i class="glyphicon glyphicon-new-window"></i></a>[#endif CATALOG_PAGE#]</p>[#endif CATALOG_DESC#]
 <h5><#LANG_AUTOPATCHER_INSTALL_LOG#></h5>
 [#if INSTALL_LOG!=""#]
 <pre id="ap_log" class="ap-editor" style="height: 220px; background: #000080; color: #c0c0c0;">[#INSTALL_LOG#]</pre>
@@ -291,7 +293,8 @@
     <div class="form-group[#if ERR_NAME#] has-error[#endif ERR_NAME#]">
         <label class="col-md-2 control-label"><#LANG_NAME#>:</label>
         <div class="col-md-10">
-            <input type="text" name="name" class="form-control" value="[#NAME#]" placeholder="<#LANG_AUTOPATCHER_NAME_AUTO#>">
+            <input type="text" name="name" class="form-control" value="[#NAME#]" placeholder="<#LANG_AUTOPATCHER_NAME_AUTO#>" list="ap_catalog" autocomplete="off">
+            <datalist id="ap_catalog">[#begin CATALOG#]<option value="[#NAME#]">[#TITLE#]</option>[#end CATALOG#]</datalist>
             <p class="help-block"><#LANG_AUTOPATCHER_NAME_HELP#></p>
         </div>
     </div>
@@ -465,7 +468,7 @@
     [#begin PACKAGES#]
     <tr[#if ENABLED="0"#] class="ap-disabled"[#endif ENABLED#]>
         <td class="ap-title">
-            <a href="?view_mode=view_package&id=[#ID#]"><b>[#NAME#]</b></a>[#if TITLE!=""#] — [#TITLE#][#endif TITLE#]
+            [#if ICON!=""#]<img src="[#ICON#]" class="ap-icon" alt="" onerror="this.style.display='none'">[#endif ICON#]<a href="?view_mode=view_package&id=[#ID#]"><b>[#NAME#]</b></a>[#if TITLE!=""#] — [#TITLE#][#endif TITLE#]
             [#if NAME_PENDING="1"#]<small class="text-muted">(<#LANG_AUTOPATCHER_NAME_PENDING#>)</small>[#endif NAME_PENDING#]<br>
             <small class="text-muted"><code>[#CHECK_PATH#]</code>
             [#if IS_PRESENT="1"#]<span class="text-success"><#LANG_AUTOPATCHER_PRESENT#></span>[#else#]<span class="text-danger"><#LANG_AUTOPATCHER_MISSING#></span>[#endif IS_PRESENT#]

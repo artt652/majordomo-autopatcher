@@ -30,6 +30,9 @@ class autopatcher extends module
     public $inSecondPass = false;
     // GitHub endpoints (properties so a test stand can point them to a mock server)
     public $githubApi = 'https://api.github.com';
+    // catalog of MajorDoMo add-ons incl. unpublished ones (built daily from the Connect market)
+    public $catalogUrl = 'https://artt652.github.io/majordomo-addons/addons.json';
+    private $catalogCache = null;
     public $githubWeb = 'https://github.com';
     public $shutdownRegistered = false;
 
@@ -501,7 +504,113 @@ class autopatcher extends module
                 $url = $plugin['REPOSITORY_URL'];
             }
         }
+        if ($url == '') {
+            $cat = $this->catalogItem($rec['NAME']);
+            if ($cat && $cat['download'] != '') {
+                $url = $cat['download'];
+            }
+        }
         return $url;
+    }
+
+    // ------------------------------------------------------------------
+    // Add-ons catalog
+    // ------------------------------------------------------------------
+
+    function catalogFile()
+    {
+        return $this->dataDir() . 'catalog.json';
+    }
+
+    /**
+     * Cached catalog: sysname => item. Never downloads, so it is safe at boot and on page views.
+     */
+    function catalog()
+    {
+        if ($this->catalogCache === null) {
+            $data = is_file($this->catalogFile()) ? json_decode((string)@file_get_contents($this->catalogFile()), true) : null;
+            $this->catalogCache = (is_array($data) && isset($data['items']) && is_array($data['items'])) ? $data['items'] : array();
+        }
+        return $this->catalogCache;
+    }
+
+    function catalogItem($name)
+    {
+        $items = $this->catalog();
+        $name = strtolower((string)$name);
+        return isset($items[$name]) ? $items[$name] : null;
+    }
+
+    /**
+     * Catalog item whose download link points to the same GitHub repository as $url
+     */
+    function catalogItemByUrl($url)
+    {
+        $gh = $this->parseGithub($url);
+        if (!$gh) {
+            return null;
+        }
+        foreach ($this->catalog() as $item) {
+            $c = $this->parseGithub($item['download']);
+            if ($c && strcasecmp($c['owner'], $gh['owner']) == 0 && strcasecmp($c['repo'], $gh['repo']) == 0) {
+                return $item;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Download the catalog when the cached copy is older than a day.
+     * A failed attempt keeps the old copy and is retried in an hour.
+     */
+    function refreshCatalog($force = false)
+    {
+        $file = $this->catalogFile();
+        $data = is_file($file) ? json_decode((string)@file_get_contents($file), true) : null;
+        if (!is_array($data) || !isset($data['items'])) {
+            $data = array('fetched' => 0, 'tried' => 0, 'items' => array());
+        }
+        $now = time();
+        if (!$force && ($now - (int)$data['fetched'] < 86400 || $now - (int)$data['tried'] < 3600)) {
+            return true;
+        }
+        $data['tried'] = $now;
+        list($code, $body, , $err) = $this->httpQuick($this->catalogUrl);
+        $list = ($code == 200) ? json_decode($body, true) : null;
+        $ok = false;
+        if (is_array($list)) {
+            $items = array();
+            foreach ($list as $e) {
+                if (!is_array($e) || empty($e['ok']) || empty($e['sysname']) || !preg_match('/^[a-z0-9_]+$/i', $e['sysname'])) {
+                    continue;
+                }
+                $items[strtolower($e['sysname'])] = array(
+                    'name' => strtolower($e['sysname']),
+                    'title' => isset($e['title']) ? (string)$e['title'] : '',
+                    'desc' => isset($e['desc']) ? (string)$e['desc'] : '',
+                    'icon' => isset($e['icon']) ? (string)$e['icon'] : '',
+                    'page' => isset($e['page']) ? (string)$e['page'] : '',
+                    'download' => isset($e['links']['download']) ? (string)$e['links']['download'] : '',
+                    'published' => !empty($e['published']) ? 1 : 0,
+                    'updated' => isset($e['updated']) ? (string)$e['updated'] : '',
+                );
+            }
+            if ($items) {
+                $data['items'] = $items;
+                $data['fetched'] = $now;
+                $ok = true;
+            }
+        }
+        if (!$ok) {
+            DebMes('Catalog download failed: ' . ($err != '' ? $err : 'HTTP ' . $code), 'autopatcher');
+        }
+        if (!is_dir(dirname($file))) {
+            @mkdir(dirname($file), 0777, true);
+        }
+        @file_put_contents($file . '.tmp', json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        @rename($file . '.tmp', $file);
+        $this->catalogCache = null;
+        return $ok;
     }
 
     function setPackageStatus(&$rec, $status, $message = '')
@@ -1262,6 +1371,7 @@ class autopatcher extends module
     function processSubscription($event, $details = '')
     {
         if ($event == 'HOURLY') {
+            $this->refreshCatalog();
             $this->checkUpdates(false);
         } elseif ($event == 'AUTOPATCHER_DOWNLOAD' && is_array($details) && !empty($details['id'])) {
             // the caller (postURLBackground) disconnects after 300 ms: keep working
@@ -1772,6 +1882,10 @@ class autopatcher extends module
                 $pkg_url = $this->packageUrl($rec);
                 $out['CAN_INSTALL'] = ($out['CACHE_EXISTS'] || $pkg_url != '') ? 1 : 0;
                 $out['CAN_DOWNLOAD'] = ($pkg_url != '') ? 1 : 0;
+                $cat = $this->catalogItem($rec['NAME']);
+                $out['ICON'] = ($cat && preg_match('~^https?://~', $cat['icon'])) ? $this->esc($cat['icon']) : '';
+                $out['CATALOG_DESC'] = $cat ? $this->esc($cat['desc']) : '';
+                $out['CATALOG_PAGE'] = ($cat && preg_match('~^https?://~', $cat['page'])) ? $this->esc($cat['page']) : '';
                 $out['ENABLED'] = (int)$rec['ENABLED'];
                 $out['UPDATE_AVAILABLE'] = (!empty($rec['LATEST_SHA']) && is_file(ROOT . $this->packageCheckPath($rec)) && $rec['LATEST_SHA'] != $rec['INSTALLED_SHA']) ? 1 : 0;
                 $log = $this->packageLogFile($rec['NAME']);
@@ -1905,6 +2019,8 @@ class autopatcher extends module
             $pkg_url = $this->packageUrl($p);
             $p['CAN_INSTALL'] = ($p['CACHE_EXISTS'] || $pkg_url != '') ? 1 : 0;
             $p['CAN_DOWNLOAD'] = ($pkg_url != '') ? 1 : 0;
+            $cat = $this->catalogItem($p['NAME']);
+            $p['ICON'] = ($cat && preg_match('~^https?://~', $cat['icon'])) ? $this->esc($cat['icon']) : '';
             if ($p['STATUS'] == 'downloading') {
                 if (!empty($p['DL_STARTED']) && time() - strtotime($p['DL_STARTED']) > 600) {
                     // background request never finished (server restart, BASE_URL unreachable)
@@ -2634,8 +2750,9 @@ class autopatcher extends module
                 }
             } elseif ($ok && $rec['NAME'] == '' && $rec['URL'] != '') {
                 // name will be taken from the archive after the background download;
-                // until then the record gets a temporary name from the URL
-                $rec['NAME'] = $this->uniqueName($this->guessNameFromUrl($rec['URL']), !empty($rec['ID']) ? (int)$rec['ID'] : 0);
+                // until then the record gets a temporary name from the catalog or the URL
+                $cat = $this->catalogItemByUrl($rec['URL']);
+                $rec['NAME'] = $this->uniqueName($cat ? $cat['name'] : $this->guessNameFromUrl($rec['URL']), !empty($rec['ID']) ? (int)$rec['ID'] : 0);
                 $rec['NAME_AUTO'] = 1;
             }
             if ($ok && $staged != '' && ($rec['NAME'] == '' || $rec['TITLE'] == '')) {
@@ -2651,6 +2768,9 @@ class autopatcher extends module
                 if ($rec['TITLE'] == '' && $det['title'] != '') {
                     $rec['TITLE'] = $det['title'];
                 }
+            }
+            if ($ok && $rec['TITLE'] == '' && ($cat = $this->catalogItem($rec['NAME'])) && $cat['title'] != '') {
+                $rec['TITLE'] = $cat['title'];
             }
             if ($ok && $rec['NAME'] == '') {
                 $out['ERR_MSG'] = LANG_AUTOPATCHER_NAME_REQUIRED;
@@ -2692,7 +2812,7 @@ class autopatcher extends module
                         $rec['CACHED_SHA'] = $staged_version;
                         $this->setPackageStatus($rec, 'cached', basename($target) . ', ' . round(filesize($target) / 1024) . ' KB');
                     }
-                } elseif ($rec['URL'] != '' && (!is_file($this->packageArchive($rec['NAME'])) || $rec['URL'] != $old_url)) {
+                } elseif ($this->packageUrl($rec) != '' && (!is_file($this->packageArchive($rec['NAME'])) || $rec['URL'] != $old_url)) {
                     // save now, download in the background
                     $this->startBackgroundDownload($rec);
                 }
@@ -2707,6 +2827,15 @@ class autopatcher extends module
         }
         $out['UPDATE_MODE'] = isset($rec['UPDATE_MODE']) ? (int)$rec['UPDATE_MODE'] : 1;
         $out['DEFAULT_CHECK_PATH'] = 'modules/&lt;name&gt;/&lt;name&gt;.class.php';
+        // name suggestions; the form is opened by the user, so a short download is acceptable here
+        if (!is_file($this->catalogFile())) {
+            $this->refreshCatalog();
+        }
+        $catalog = array();
+        foreach ($this->catalog() as $item) {
+            $catalog[] = array('NAME' => $this->esc($item['name']), 'TITLE' => $this->esc($item['title']));
+        }
+        $out['CATALOG'] = $catalog;
     }
 
     // ------------------------------------------------------------------
