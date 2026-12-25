@@ -122,6 +122,7 @@ lines after the fix
 <h4>Adding</h4>
 <ul>
     <li><b>Link</b>: GitHub repository (<code>github.com/O/R</code>), branch (<code>…/tree/branch</code>), archive (<code>…/archive/…tar.gz</code>) or any <code>.tar.gz</code>. If empty, the link is taken from Market, and for modules missing there — from the <a href="https://artt652.github.io/majordomo-addons/" target="_blank" rel="noopener">add-ons catalog</a>.</li>
+    <li><b>Short GitHub link:</b> <code>owner/repo</code> (default branch), <code>owner/repo@branch</code>, <code>owner/repo#tag</code> or commit; <code>github.com/owner/repo</code> without https works too. It is expanded to a full link on save. The list and the module card show links to the repository and to the archive of the installed (or downloaded) version.</li>
     <li><b>The add-ons catalog</b> suggests the system name while typing (the «Catalog» button opens the full list, arrows and Enter pick) and provides the title, icon and description. It is downloaded when the form is first opened and refreshed once a day by the HOURLY event; at system start only the saved copy (<code>cms/autopatcher/catalog.json</code>) is used.</li>
     <li><b>Or a file</b>: a <code>.tar.gz</code> archive.</li>
     <li><b>Name and title</b> may be left empty: they are taken from the archive (<code>modules/&lt;name&gt;/&lt;name&gt;.class.php</code>). The record is saved right away and the archive is downloaded in the background; until then the record has a temporary name from the link.</li>

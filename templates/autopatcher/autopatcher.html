@@ -13,7 +13,8 @@
     .table-responsive > .table > tbody > tr > td.ap-title { white-space: normal; word-break: break-word; }
     .ap-xs { margin-top: 6px; }
     .ap-combo { position: relative; }
-    .ap-suggest { width: 100%; max-height: 320px; overflow-y: auto; padding: 0; z-index: 1060; }
+    /* Bootstrap clips the menu background to padding-box: fields under the translucent border show through */
+    .ap-suggest { left: -1px; width: calc(100% + 2px); max-height: 320px; overflow-y: auto; padding: 0; z-index: 1060; background-clip: border-box; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     .ap-suggest > li > .ap-opt { display: flex; align-items: flex-start; padding: 6px 10px; cursor: pointer; }
     .ap-suggest > li.active > .ap-opt { background: #337ab7; color: #fff; }
     .ap-suggest > li.active .text-muted { color: #e8eef5; }
@@ -276,6 +277,7 @@
 <!-- ============ package install log ============ -->
 <p><a href="?" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-chevron-left"></i> <#LANG_BACK#></a></p>
 <h4>[#if ICON!=""#]<img src="[#ICON#]" class="ap-icon" alt="" onerror="this.style.display='none'">[#endif ICON#][#NAME#] <span class="label label-[#STATUS_CLASS#]">[#STATUS_TITLE#]</span>[#if ENABLED="0"#] <span class="label label-default"><#LANG_AUTOPATCHER_DISABLED#></span>[#endif ENABLED#][#if UPDATE_AVAILABLE="1"#] <span class="label label-info"><#LANG_AUTOPATCHER_UPDATE_AVAILABLE#></span>[#endif UPDATE_AVAILABLE#]</h4>
+[#if REPO_URL!=""#]<p><#LANG_AUTOPATCHER_REPO#>: <a href="[#REPO_URL#]" target="_blank" rel="noopener">[#REPO_LABEL#]</a>[#if ARCHIVE_URL!=""#] · <a href="[#ARCHIVE_URL#]" target="_blank" rel="noopener"><i class="glyphicon glyphicon-compressed"></i> <#LANG_AUTOPATCHER_ARCHIVE_LINK#></a>[#endif ARCHIVE_URL#]</p>[#else#][#if ARCHIVE_URL!=""#]<p><a href="[#ARCHIVE_URL#]" target="_blank" rel="noopener"><i class="glyphicon glyphicon-compressed"></i> <#LANG_AUTOPATCHER_ARCHIVE_LINK#></a></p>[#endif ARCHIVE_URL#][#endif REPO_URL#]
 [#if CATALOG_DESC!=""#]<p>[#CATALOG_DESC#][#if CATALOG_PAGE!=""#] <a href="[#CATALOG_PAGE#]" target="_blank" rel="noopener"><i class="glyphicon glyphicon-new-window"></i></a>[#endif CATALOG_PAGE#]</p>[#endif CATALOG_DESC#]
 <h5><#LANG_AUTOPATCHER_INSTALL_LOG#></h5>
 [#if INSTALL_LOG!=""#]
@@ -579,6 +581,7 @@
             <small class="text-muted"><code>[#CHECK_PATH#]</code>
             [#if IS_PRESENT="1"#]<span class="text-success"><#LANG_AUTOPATCHER_PRESENT#></span>[#else#]<span class="text-danger"><#LANG_AUTOPATCHER_MISSING#></span>[#endif IS_PRESENT#]
             [#if MODE="1"#] · <#LANG_AUTOPATCHER_MODE_UPDATE#>[#endif MODE#]</small>
+            [#if REPO_URL!=""#]<br><small><a href="[#REPO_URL#]" target="_blank" rel="noopener" title="<#LANG_AUTOPATCHER_REPO#>"><i class="glyphicon glyphicon-link"></i> [#REPO_LABEL#]</a>[#if ARCHIVE_URL!=""#] · <a href="[#ARCHIVE_URL#]" target="_blank" rel="noopener"><i class="glyphicon glyphicon-compressed"></i> <#LANG_AUTOPATCHER_ARCHIVE_LINK#></a>[#endif ARCHIVE_URL#]</small>[#else#][#if ARCHIVE_URL!=""#]<br><small><a href="[#ARCHIVE_URL#]" target="_blank" rel="noopener"><i class="glyphicon glyphicon-compressed"></i> <#LANG_AUTOPATCHER_ARCHIVE_LINK#></a></small>[#endif ARCHIVE_URL#][#endif REPO_URL#]
             <br><small class="text-muted"><#LANG_AUTOPATCHER_VERSION#>: [#if INSTALLED_VERSION!=""#]<code>[#INSTALLED_VERSION#]</code>[#else#]?[#endif INSTALLED_VERSION#]
             [#if UPDATE_AVAILABLE="1"#] → <code>[#LATEST_VERSION#]</code> <span class="label label-info"><#LANG_AUTOPATCHER_UPDATE_AVAILABLE#></span>[#endif UPDATE_AVAILABLE#]
             [#if UPDATE_CHECKED!=""#] · <#LANG_AUTOPATCHER_LAST_UPDATE_CHECK#> [#UPDATE_CHECKED#][#endif UPDATE_CHECKED#]

@@ -40,7 +40,7 @@ $dictionary = array(
     'AUTOPATCHER_MODE' => 'When to install',
     'AUTOPATCHER_MODE_MISSING' => 'Only when the module is missing',
     'AUTOPATCHER_MODE_UPDATE' => 'Reinstall when an update changed its files',
-    'AUTOPATCHER_URL_HELP' => 'Link to .tar.gz (e.g. GitHub archive). Empty — take from Market or the add-ons catalog (unpublished modules included).',
+    'AUTOPATCHER_URL_HELP' => 'Link to .tar.gz (e.g. GitHub archive). Short forms work too: owner/repo, owner/repo@branch or owner/repo#tag. Empty — take from Market or the add-ons catalog (unpublished modules included).',
     'AUTOPATCHER_ARCHIVE' => 'Module archive',
     'AUTOPATCHER_ARCHIVE_HELP' => 'If there is no local archive, it is downloaded from the URL before installation (with short timeouts at system start). You can also upload a file or press Download in advance.',
     'AUTOPATCHER_DOWNLOAD' => 'Download',
@@ -177,6 +177,8 @@ $dictionary = array(
     'AUTOPATCHER_CATALOG' => 'Catalog',
     'AUTOPATCHER_CATALOG_PICK' => 'Pick a module from the catalog',
     'AUTOPATCHER_UNPUBLISHED' => 'unpublished',
+    'AUTOPATCHER_REPO' => 'Repository',
+    'AUTOPATCHER_ARCHIVE_LINK' => 'archive',
 );
 
 foreach ($dictionary as $k => $v) {

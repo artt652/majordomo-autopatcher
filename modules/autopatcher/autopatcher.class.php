@@ -713,6 +713,61 @@ class autopatcher extends module
         return false;
     }
 
+    /**
+     * Accepts short GitHub forms: owner/repo, owner/repo@ref, owner/repo#ref, github.com/owner/repo...
+     */
+    function normalizePackageUrl($url)
+    {
+        $url = trim((string)$url);
+        if ($url == '') {
+            return '';
+        }
+        if (preg_match('~^(?:www\.)?github\.com/~i', $url)) {
+            $url = 'https://' . $url;
+        } elseif (preg_match('~^([A-Za-z0-9\-]+)/([A-Za-z0-9_.\-]+?)(?:\.git)?/?(?:([@#])(.+))?$~', $url, $m)) {
+            // @branch follows the branch; #ref is any branch, tag or commit
+            $url = $this->githubWeb . '/' . $m[1] . '/' . $m[2];
+            if (isset($m[4]) && $m[4] != '') {
+                $url .= ($m[3] == '@') ? '/tree/' . $m[4] : '/archive/' . $m[4] . '.tar.gz';
+            }
+        }
+        if (preg_match('~^https?://(?:www\.)?github\.com/[^/]+/[^/]+?\.git/?$~i', $url)) {
+            $url = preg_replace('~\.git/?$~i', '', $url);
+        }
+        return $url;
+    }
+
+    /**
+     * Repository page and archive links of a package for display
+     */
+    function packageLinks($rec)
+    {
+        $res = array('REPO_URL' => '', 'REPO_LABEL' => '', 'ARCHIVE_URL' => '');
+        $url = $this->packageUrl($rec);
+        if ($url == '') {
+            return $res;
+        }
+        $gh = $this->parseGithub($url);
+        if ($gh) {
+            $res['REPO_URL'] = $this->githubWeb . '/' . $gh['owner'] . '/' . $gh['repo'];
+            $res['REPO_LABEL'] = $gh['owner'] . '/' . $gh['repo'];
+            // the version that is installed, else the one that is downloaded
+            $sha = !empty($rec['INSTALLED_SHA']) ? $rec['INSTALLED_SHA'] : (!empty($rec['CACHED_SHA']) ? $rec['CACHED_SHA'] : '');
+            if ($sha != '') {
+                $res['ARCHIVE_URL'] = $this->githubArchiveUrl(array('owner' => $gh['owner'], 'repo' => $gh['repo'], 'ref' => $sha, 'kind' => 'ref'));
+            } else {
+                // archive/HEAD.tar.gz is the default branch
+                $res['ARCHIVE_URL'] = $this->githubArchiveUrl($gh);
+            }
+        } elseif (preg_match('~^https?://~i', $url)) {
+            $res['ARCHIVE_URL'] = $url;
+        }
+        foreach ($res as $k => $v) {
+            $res[$k] = $this->esc($v);
+        }
+        return $res;
+    }
+
     function githubArchiveUrl($gh)
     {
         $base = $this->githubWeb . '/' . $gh['owner'] . '/' . $gh['repo'] . '/archive/';
@@ -1882,6 +1937,7 @@ class autopatcher extends module
                 $pkg_url = $this->packageUrl($rec);
                 $out['CAN_INSTALL'] = ($out['CACHE_EXISTS'] || $pkg_url != '') ? 1 : 0;
                 $out['CAN_DOWNLOAD'] = ($pkg_url != '') ? 1 : 0;
+                $out = array_merge($out, $this->packageLinks($rec));
                 $cat = $this->catalogItem($rec['NAME']);
                 $out['ICON'] = ($cat && preg_match('~^https?://~', $cat['icon'])) ? $this->esc($cat['icon']) : '';
                 $out['CATALOG_DESC'] = $cat ? $this->esc($cat['desc']) : '';
@@ -2019,6 +2075,7 @@ class autopatcher extends module
             $pkg_url = $this->packageUrl($p);
             $p['CAN_INSTALL'] = ($p['CACHE_EXISTS'] || $pkg_url != '') ? 1 : 0;
             $p['CAN_DOWNLOAD'] = ($pkg_url != '') ? 1 : 0;
+            $p = array_merge($p, $this->packageLinks($p));
             $cat = $this->catalogItem($p['NAME']);
             $p['ICON'] = ($cat && preg_match('~^https?://~', $cat['icon'])) ? $this->esc($cat['icon']) : '';
             if ($p['STATUS'] == 'downloading') {
@@ -2726,7 +2783,7 @@ class autopatcher extends module
             $old_url = isset($rec['URL']) ? $rec['URL'] : '';
             $rec['NAME'] = strtolower(trim(gr('name')));
             $rec['TITLE'] = trim(gr('title'));
-            $rec['URL'] = trim(gr('url'));
+            $rec['URL'] = $this->normalizePackageUrl(gr('url'));
             $rec['CHECK_PATH'] = trim(gr('check_path'));
             $rec['MODE'] = gr('package_mode', 'int');
             $rec['UPDATE_MODE'] = gr('update_mode', 'int');

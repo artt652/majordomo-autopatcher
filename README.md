@@ -109,7 +109,7 @@ FILE: modules/scripts/scripts_edit.inc.php
 
 
 - имя;
-- ссылка на `.tar.gz`: архив GitHub или пусто, тогда ссылка берётся из `plugins.REPOSITORY_URL` Маркета, а если модуля там нет — из [каталога модулей](https://artt652.github.io/majordomo-addons/) (`addons.json`, включая неопубликованные);
+- ссылка на `.tar.gz`: можно коротко `owner/repo`, `owner/repo@ветка`, `owner/repo#тег`; архив GitHub или пусто, тогда ссылка берётся из `plugins.REPOSITORY_URL` Маркета, а если модуля там нет — из [каталога модулей](https://artt652.github.io/majordomo-addons/) (`addons.json`, включая неопубликованные);
 - признак установки, по умолчанию `modules/<name>/<name>.class.php`;
 - режим:
   - «только если отсутствует»: модуль ставится, только когда нет файла-признака;

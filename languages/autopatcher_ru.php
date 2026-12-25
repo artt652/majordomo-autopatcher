@@ -40,7 +40,7 @@ $dictionary = array(
     'AUTOPATCHER_MODE' => 'Когда устанавливать',
     'AUTOPATCHER_MODE_MISSING' => 'Только если модуль отсутствует',
     'AUTOPATCHER_MODE_UPDATE' => 'Переустанавливать, если обновление изменило его файлы',
-    'AUTOPATCHER_URL_HELP' => 'Ссылка на .tar.gz (например архив GitHub). Пусто — взять из Маркета или каталога модулей (в том числе неопубликованных).',
+    'AUTOPATCHER_URL_HELP' => 'Ссылка на .tar.gz (например архив GitHub). Можно коротко: owner/repo, owner/repo@ветка или owner/repo#тег. Пусто — взять из Маркета или каталога модулей (в том числе неопубликованных).',
     'AUTOPATCHER_ARCHIVE' => 'Архив модуля',
     'AUTOPATCHER_ARCHIVE_HELP' => 'Если локального архива нет, он скачивается по ссылке перед установкой (при старте системы — с короткими таймаутами). Можно также загрузить файл или нажать «Скачать» заранее.',
     'AUTOPATCHER_DOWNLOAD' => 'Скачать',
@@ -177,6 +177,8 @@ $dictionary = array(
     'AUTOPATCHER_CATALOG' => 'Каталог',
     'AUTOPATCHER_CATALOG_PICK' => 'Выбрать модуль из каталога',
     'AUTOPATCHER_UNPUBLISHED' => 'не опубликован',
+    'AUTOPATCHER_REPO' => 'Репозиторий',
+    'AUTOPATCHER_ARCHIVE_LINK' => 'архив',
 );
 
 foreach ($dictionary as $k => $v) {
