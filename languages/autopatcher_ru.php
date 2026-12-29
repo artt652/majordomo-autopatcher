@@ -179,6 +179,7 @@ $dictionary = array(
     'AUTOPATCHER_UNPUBLISHED' => 'не опубликован',
     'AUTOPATCHER_REPO' => 'Репозиторий',
     'AUTOPATCHER_ARCHIVE_LINK' => 'архив',
+    'AUTOPATCHER_DESC_FROM_CATALOG' => 'описание из каталога, для этого источника может отличаться',
 );
 
 foreach ($dictionary as $k => $v) {

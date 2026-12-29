@@ -971,6 +971,7 @@ class autopatcher extends module
     function finalizeAutoName(&$rec)
     {
         if (empty($rec['NAME_AUTO'])) {
+            $this->refreshArchiveInfo($rec);
             return true;
         }
         $archive = $this->packageArchive($rec['NAME']);
@@ -999,9 +1000,7 @@ class autopatcher extends module
                 $rec['MESSAGE'] = basename($new_archive) . ', ' . round(filesize($new_archive) / 1024) . ' KB';
             }
         }
-        if ($rec['TITLE'] == '' && $det['title'] != '') {
-            $rec['TITLE'] = $det['title'];
-        }
+        $this->applyArchiveInfo($rec, $det);
         $rec['NAME_AUTO'] = 0;
         SQLUpdate('autopatcher_packages', $rec);
         return true;
@@ -1040,7 +1039,7 @@ class autopatcher extends module
      */
     function detectPackage($archive)
     {
-        $res = array('name' => '', 'title' => '', 'error' => '');
+        $res = array('name' => '', 'title' => '', 'description' => '', 'error' => '');
         $engine = $this->getEngine();
         $tmp = $this->dataDir() . 'tmp/_detect_' . getmypid();
         $engine->removeDir($tmp);
@@ -1075,8 +1074,85 @@ class autopatcher extends module
         } else {
             $res['error'] = 'No modules/<name>/<name>.class.php in archive';
         }
+        foreach (scandir($root) as $f) {
+            if (preg_match('/^readme(\.md|\.txt)?$/i', $f) && is_file($root . '/' . $f)) {
+                $res['description'] = $this->readmeSummary((string)file_get_contents($root . '/' . $f));
+                break;
+            }
+        }
         $engine->removeDir($tmp);
         return $res;
+    }
+
+    /**
+     * First plain paragraph of a README: no headings, badges, images, HTML or code
+     */
+    function readmeSummary($text)
+    {
+        $text = str_replace(array("\r\n", "\r"), "\n", $text);
+        $text = preg_replace('/```.*?```/s', '', $text);
+        foreach (preg_split('/\n\s*\n/', $text) as $para) {
+            $para = trim($para);
+            if ($para == '' || preg_match('/^(#|!\[|\[!\[|<|>|\||-{3,}|={3,}|\* |- |\d+\. )/', $para)) {
+                continue;
+            }
+            $para = preg_replace('/!\[[^\]]*\]\([^)]*\)/', '', $para);
+            $para = preg_replace('/\[([^\]]*)\]\([^)]*\)/', '$1', $para);
+            $para = trim(preg_replace('/\s+/', ' ', str_replace(array('**', '__', '`'), '', $para)));
+            if (mb_strlen($para) < 10) {
+                continue;
+            }
+            return mb_strlen($para) > 500 ? mb_substr($para, 0, 497) . '...' : $para;
+        }
+        return '';
+    }
+
+    /**
+     * Catalog data describes the official source; a fork, another branch or another server may differ
+     */
+    function catalogMatches($rec, $cat)
+    {
+        if (!$cat) {
+            return false;
+        }
+        $url = isset($rec['URL']) ? trim($rec['URL']) : '';
+        if ($url == '' || $url == $cat['download']) {
+            return true;
+        }
+        $gh = $this->parseGithub($url);
+        $c = $this->parseGithub($cat['download']);
+        if (!$gh || !$c || strcasecmp($gh['owner'], $c['owner']) != 0 || strcasecmp($gh['repo'], $c['repo']) != 0) {
+            return false;
+        }
+        $main = array('HEAD', 'master', 'main');
+        return $gh['kind'] == 'default' || in_array($gh['ref'], $main) || $gh['ref'] == $c['ref'];
+    }
+
+    /**
+     * Title and description from the archive itself (for a name typed by the user)
+     */
+    function refreshArchiveInfo(&$rec)
+    {
+        $archive = $this->packageArchive($rec['NAME']);
+        if (!is_file($archive)) {
+            return;
+        }
+        $det = $this->detectPackage($archive);
+        $this->applyArchiveInfo($rec, $det);
+        SQLUpdate('autopatcher_packages', $rec);
+    }
+
+    function applyArchiveInfo(&$rec, $det)
+    {
+        $rec['DESCRIPTION'] = $det['description'];
+        if ($det['title'] == '') {
+            return;
+        }
+        // a title copied from the catalog is replaced when the source is not the catalog's one
+        $cat = $this->catalogItem($rec['NAME']);
+        if ($rec['TITLE'] == '' || ($cat && $rec['TITLE'] == $cat['title'] && !$this->catalogMatches($rec, $cat))) {
+            $rec['TITLE'] = $det['title'];
+        }
     }
 
     function extractArchive($archive, $dir)
@@ -1940,7 +2016,16 @@ class autopatcher extends module
                 $out = array_merge($out, $this->packageLinks($rec));
                 $cat = $this->catalogItem($rec['NAME']);
                 $out['ICON'] = ($cat && preg_match('~^https?://~', $cat['icon'])) ? $this->esc($cat['icon']) : '';
-                $out['CATALOG_DESC'] = $cat ? $this->esc($cat['desc']) : '';
+                // own source (fork, branch, other server): its README first, the catalog only as a hint
+                $own = !empty($rec['DESCRIPTION']) ? $rec['DESCRIPTION'] : '';
+                if ($cat && $this->catalogMatches($rec, $cat)) {
+                    $desc = $cat['desc'] != '' ? $cat['desc'] : $own;
+                    $out['DESC_FROM_CATALOG'] = 0;
+                } else {
+                    $desc = $own != '' ? $own : ($cat ? $cat['desc'] : '');
+                    $out['DESC_FROM_CATALOG'] = ($own == '' && $desc != '') ? 1 : 0;
+                }
+                $out['CATALOG_DESC'] = $this->esc($desc);
                 $out['CATALOG_PAGE'] = ($cat && preg_match('~^https?://~', $cat['page'])) ? $this->esc($cat['page']) : '';
                 $out['ENABLED'] = (int)$rec['ENABLED'];
                 $out['UPDATE_AVAILABLE'] = (!empty($rec['LATEST_SHA']) && is_file(ROOT . $this->packageCheckPath($rec)) && $rec['LATEST_SHA'] != $rec['INSTALLED_SHA']) ? 1 : 0;
@@ -2812,7 +2897,8 @@ class autopatcher extends module
                 $rec['NAME'] = $this->uniqueName($cat ? $cat['name'] : $this->guessNameFromUrl($rec['URL']), !empty($rec['ID']) ? (int)$rec['ID'] : 0);
                 $rec['NAME_AUTO'] = 1;
             }
-            if ($ok && $staged != '' && ($rec['NAME'] == '' || $rec['TITLE'] == '')) {
+            $det = null;
+            if ($ok && $staged != '') {
                 $det = $this->detectPackage($staged);
                 if ($rec['NAME'] == '') {
                     if ($det['name'] == '') {
@@ -2822,11 +2908,11 @@ class autopatcher extends module
                         $rec['NAME'] = $det['name'];
                     }
                 }
-                if ($rec['TITLE'] == '' && $det['title'] != '') {
-                    $rec['TITLE'] = $det['title'];
+                if ($rec['NAME'] != '') {
+                    $this->applyArchiveInfo($rec, $det);
                 }
             }
-            if ($ok && $rec['TITLE'] == '' && ($cat = $this->catalogItem($rec['NAME'])) && $cat['title'] != '') {
+            if ($ok && $rec['TITLE'] == '' && ($cat = $this->catalogItem($rec['NAME'])) && $cat['title'] != '' && $this->catalogMatches($rec, $cat)) {
                 $rec['TITLE'] = $cat['title'];
             }
             if ($ok && $rec['NAME'] == '') {
@@ -2974,6 +3060,7 @@ class autopatcher extends module
  autopatcher_packages: NAME_AUTO int(3) NOT NULL DEFAULT '0'
  autopatcher_packages: DL_STARTED datetime
  autopatcher_packages: AUTO_COUNT int(10) NOT NULL DEFAULT '0'
+ autopatcher_packages: DESCRIPTION text
 EOD;
         parent::dbInstall($data);
     }
